@@ -8,6 +8,28 @@ bool _handlingBrowserNav = false;
 
 final RegExp _postPathPattern = RegExp(r'^/post/([^/]+)/?$');
 
+/// 검색 결과 등에서 /post/[피플%26뷰]… 처럼 대괄호 등이 인코딩되지 않은 주소로 들어오면
+/// GetX 라우터가 /post/:id 로 인식하지 못하고 홈(/)으로 떨어진다.
+/// 앱이 첫 경로를 읽기 전에 글 ID를 다시 인코딩해 주소를 바로잡는다.
+void normalizeInitialPostUrl() {
+  final location = html.window.location;
+  final path = location.pathname ?? '';
+  final match = _postPathPattern.firstMatch(path);
+  if (match == null) return;
+
+  final postId = AppRoutes.decodePostId(match.group(1));
+  if (postId.isEmpty) return;
+
+  final normalized = AppRoutes.postDetail(postId);
+  if (normalized == path) return;
+
+  html.window.history.replaceState(
+    null,
+    '',
+    '$normalized${location.search}${location.hash}',
+  );
+}
+
 void initWebHistoryBridge() {
   html.window.onPopState.listen((_) {
     SchedulerBinding.instance.addPostFrameCallback((_) {

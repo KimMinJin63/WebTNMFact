@@ -1,3 +1,5 @@
+void normalizeInitialPostUrl() {}
+
 void initWebHistoryBridge() {}
 
 void replaceBrowserUrlWithHome() {}

@@ -17,6 +17,7 @@ import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 
 void main() async {
   setUrlStrategy(PathUrlStrategy());
+  normalizeInitialPostUrl(); // 첫 경로를 읽기 전에 글 주소 인코딩 정리
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
     await Future.wait([
     rootBundle.load('assets/fonts/Pretendard-Regular.woff2'),
