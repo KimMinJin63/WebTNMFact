@@ -211,6 +211,27 @@ Future<Map<String, dynamic>?> fetchPostByTitle(String title) async {
     return _mapPostDocument(doc.id, data);
   }
 
+  /// 서버 HTML에 넣어 둔 글 데이터(functions/render.js의 embeddedPostData)를
+  /// Firestore 문서와 같은 모양으로 바꾼다. 날짜가 없으면 null.
+  Map<String, dynamic>? mapEmbeddedPost(Map<String, dynamic> data) {
+    final dateMs = data['dateMs'];
+    if (dateMs is! num) return null;
+    final created = DateTime.fromMillisecondsSinceEpoch(dateMs.toInt());
+    final display = DateFormat('yyyy-MM-dd HH:mm', 'ko_KR').format(created);
+    return {
+      'id': data['id'] ?? '',
+      'title': data['title'] ?? '',
+      'final_article': data['final_article'] ?? '',
+      'editor': data['editor'],
+      'date': display,
+      'viewpoint': 0,
+      'status': data['status'],
+      'category': data['category'],
+      'subCategory': data['subCategory'] ?? '',
+      'sortAt': created.millisecondsSinceEpoch,
+    };
+  }
+
   Map<String, dynamic> _mapPostDocument(
       String docId, Map<String, dynamic> data) {
     final ts = data['date'] as Timestamp;

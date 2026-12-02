@@ -94,7 +94,8 @@ exports.postPage = onRequest({ region: REGION }, async (request, response) => {
             return;
         }
 
-        const post = snapshot.docs[0].data();
+        const doc = snapshot.docs[0];
+        const post = doc.data();
 
         if (post.status !== "발행") {
             response.status(404).send("Post not found");
@@ -103,7 +104,7 @@ exports.postPage = onRequest({ region: REGION }, async (request, response) => {
 
         response.set("Content-Type", "text/html; charset=utf-8");
         response.set("Cache-Control", "public, max-age=300, s-maxage=300");
-        response.status(200).send(renderPostHtml(post));
+        response.status(200).send(renderPostHtml(post, doc.id));
     } catch (error) {
         logger.error("게시글 HTML 생성 실패", error);
         response.status(500).send("Failed to generate post page");

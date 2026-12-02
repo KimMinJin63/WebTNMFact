@@ -119,12 +119,44 @@ function newsArticleJsonLd(post) {
     };
 }
 
-function renderPostHtml(post) {
+// 화면(Flutter)의 CategoryHelper.getCategoryColor / getCategoryBackgroundColor와 같은 색.
+const CATEGORY_COLORS = {
+    "이슈 팩트": { text: "#4f46e5", background: "rgba(79, 70, 229, 0.1)" },
+    "인사이트 팩트": { text: "#ffcc00", background: "rgba(255, 204, 0, 0.2)" },
+    "포커스 팩트": { text: "#14b8a6", background: "rgba(20, 184, 166, 0.1)" },
+    "피플&뷰": { text: "#8b5e3c", background: "rgba(139, 94, 60, 0.2)" },
+};
+
+function categoryColors(category) {
+    return CATEGORY_COLORS[category] ?? { text: "#bebebe", background: "rgba(190, 190, 190, 0.1)" };
+}
+
+// Flutter 상세 화면이 Firestore를 다시 조회하지 않고 바로 쓰는 글 데이터.
+function embeddedPostData(post, id) {
+    const date = toDate(post.date);
+    return {
+        id: id ?? "",
+        title: (post.title ?? "").toString(),
+        final_article: articleText(post),
+        category: post.category ?? null,
+        subCategory: post.subCategory ?? "",
+        editor: post.editor ?? post.author ?? null,
+        status: post.status ?? null,
+        dateMs: date ? date.getTime() : null,
+    };
+}
+
+// 서버 HTML은 Flutter 상세 화면(lib/view/page/detail_page.dart)과 같은 모양으로 그린다.
+// Flutter가 준비되면 같은 자리에 겹쳐 바뀌므로, 크기·여백을 바꿀 때는 두 곳을 함께 바꿔야 한다.
+// - .w / .h 값은 flutter_screenutil(디자인 1440x900, splitScreenMode) 계산식을 CSS로 옮긴 것
+// - 줄 높이(글자 크기 × 1.43을 정수로 반올림)·자간 0.25px은 Material 3 기본 텍스트 스타일(bodyMedium)에서 물려받는 값
+function renderPostHtml(post, id) {
     const title = (post.title ?? "").toString();
     const text = articleText(post);
     const url = postUrl(title);
     const date = toDate(post.date);
     const byline = bylineFor(post.category);
+    const colors = categoryColors(post.category);
 
     const safeTitle = escapeHtml(title);
     const safeDescription = escapeHtml(plainSummary(text));
@@ -164,36 +196,92 @@ function renderPostHtml(post) {
   <link rel="icon" type="image/png" href="/favicon-v2.png">
   <link rel="manifest" href="/manifest.json">
 
+  <link rel="preload" href="/assets/fonts/Pretendard-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/Pretendard-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/Pretendard-Bold.woff2" as="font" type="font/woff2" crossorigin>
+
   <script type="application/ld+json">${safeJson(newsArticleJsonLd(post))}</script>
+  <script id="tnm-post-data" type="application/json">${safeJson(embeddedPostData(post, id))}</script>
 
   <style>
+    @font-face { font-family: 'Pretendard'; src: url('/assets/fonts/Pretendard-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Pretendard'; src: url('/assets/fonts/Pretendard-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+    @font-face { font-family: 'Pretendard'; src: url('/assets/fonts/Pretendard-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+    :root {
+      --sw: calc(100vw / 1440);
+      --sh: calc(max(100vh, 700px) / 900);
+    }
+    @supports (height: 100svh) {
+      :root { --sh: calc(max(100svh, 700px) / 900); }
+    }
+    html, body { margin: 0; background: #f8f9fb; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
     /* Flutter가 뜨기 전, 또는 스크립트를 실행하지 않는 검색엔진·AI가 보는 기사 본문 */
-    #tnm-article { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px;
+    #tnm-article { padding: calc(12 * var(--sh)) calc(16 * var(--sw)); color: #000;
       font-family: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', sans-serif;
-      color: #111; line-height: 1.75; font-size: 17px; }
-    #tnm-article .site { font-weight: 700; color: #4b3fd8; text-decoration: none; }
-    #tnm-article .section { display: inline-block; margin-top: 24px; font-size: 13px; color: #555; }
-    #tnm-article h1 { font-size: 28px; line-height: 1.35; margin: 8px 0 12px; }
-    #tnm-article .byline { font-size: 13px; color: #666; margin-bottom: 24px; }
-    #tnm-article p { margin: 0 0 1.2em; }
-    flutter-view { z-index: 1; }
+      line-height: 20px; letter-spacing: 0.25px; }
+    #tnm-article .column { box-sizing: border-box; max-width: 680px; margin: 0 auto; padding: 60px 24px 0; }
+    #tnm-article .back { display: flex; align-items: center; gap: calc(4 * var(--sw)); height: 24px;
+      margin-bottom: calc(24 * var(--sh)); color: #4f46e5; font-size: 14px; font-weight: 600; text-decoration: none; }
+    #tnm-article .back svg { flex: none; width: 24px; height: 24px; fill: currentColor; }
+    #tnm-article .section { display: block; width: fit-content; margin-bottom: calc(12 * var(--sh));
+      padding: calc(2 * var(--sh)) calc(8 * var(--sw)); border-radius: 999px;
+      font-size: 14px; font-weight: 600; color: ${colors.text}; background: ${colors.background}; }
+    #tnm-article h1 { margin: 0 0 calc(8 * var(--sh)); font-size: 30px; font-weight: 700; line-height: 43px; }
+    #tnm-article .byline { margin: 0 0 calc(24 * var(--sh)); font-size: 14px; font-weight: 400; }
+    #tnm-article .body { font-size: 18px; font-weight: 400; line-height: 26px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    /* Flutter 화면이 준비될 때까지(html.tnm-ready 전) 숨겨 두고 HTML 기사를 그대로 읽고 스크롤하게 한다.
+       Flutter 엔진이 body에 거는 고정·스크롤 막기 스타일도 그동안은 덮어쓴다. */
+    flutter-view { z-index: 1; transition: opacity 0.2s ease; }
+    html:not(.tnm-ready) body { position: static !important; overflow: visible !important;
+      touch-action: auto !important; user-select: auto !important; -webkit-user-select: auto !important; }
+    html:not(.tnm-ready) flutter-view { position: fixed !important; inset: 0 !important;
+      opacity: 0 !important; pointer-events: none !important; }
   </style>
+
+  <script>
+    // Flutter 상세 화면이 다 그려지고 스크롤 위치까지 맞추면 'tnm-flutter-ready' 이벤트를 보낸다.
+    // 그때 HTML 기사를 현재 위치에 고정한 뒤 Flutter 화면을 서서히 보여주고, 끝나면 HTML을 지운다.
+    (function () {
+      var done = false;
+      window.addEventListener('tnm-flutter-ready', function () {
+        if (done) return;
+        done = true;
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            var article = document.getElementById('tnm-article');
+            if (article) {
+              var y = window.scrollY || 0;
+              article.style.position = 'fixed';
+              article.style.top = (-y) + 'px';
+              article.style.left = '0';
+              article.style.right = '0';
+            }
+            document.documentElement.classList.add('tnm-ready');
+            setTimeout(function () { if (article) article.remove(); }, 400);
+          });
+        });
+      });
+    })();
+  </script>
 
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3888199603950590" crossorigin="anonymous"></script>
 </head>
 
 <body>
-  <article id="tnm-article">
-    <a class="site" href="${BASE_URL}/">TNM팩트</a>
-    <header>
-      ${category ? `<span class="section">${category}</span>` : ""}
-      <h1>${safeTitle}</h1>
-      <p class="byline">작성자: <span>${escapeHtml(byline.name)}</span>${date ? ` | <time datetime="${published}">${toKstShort(date)}</time>` : ""}</p>
-    </header>
-    <div class="body">
-      ${articleParagraphs(text)}
-    </div>
-  </article>
+  <div id="tnm-article">
+    <article class="column">
+      <a class="back" href="${BASE_URL}/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg><span>목록으로 돌아가기</span></a>
+      <header>
+        ${category ? `<span class="section">${category}</span>` : ""}
+        <h1>${safeTitle}</h1>
+        <p class="byline">작성자: <span>${escapeHtml(byline.name)}</span> | ${date ? `<time datetime="${published}">${toKstShort(date)}</time>` : ""}</p>
+      </header>
+      <div class="body">${escapeHtml(text)}</div>
+    </article>
+  </div>
   <script src="/flutter_bootstrap.js" async></script>
 </body>
 </html>`;

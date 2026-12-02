@@ -12,7 +12,8 @@ import 'package:web/web.dart' as web;
 
 class DetailView extends StatelessWidget {
   final Map<String, dynamic> post;
-  const DetailView({super.key, required this.post});
+  final ScrollController? scrollController;
+  const DetailView({super.key, required this.post, this.scrollController});
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +37,9 @@ class DetailView extends StatelessWidget {
     print('post date: ${post['date']}');
     print('titleDate: $titleDate');
 
+    // 레이아웃을 바꾸면 functions/render.js의 서버 HTML도 같이 맞춘다(HTML → Flutter 전환이 티 나지 않도록).
     return SingleChildScrollView(
+      controller: scrollController,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
         child: Center(
