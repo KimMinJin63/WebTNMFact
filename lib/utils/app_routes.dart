@@ -10,11 +10,18 @@ class AppRoutes {
 
   static String decodePostId(String? raw) {
     if (raw == null || raw.isEmpty) return '';
-    try {
-      return Uri.decodeComponent(raw);
-    } catch (_) {
-      return raw;
+    // 예전에 이중 인코딩된 링크(%25EC...)도 열리도록 더 이상 바뀌지 않을 때까지 디코딩
+    var result = raw;
+    for (var i = 0; i < 3 && result.contains('%'); i++) {
+      try {
+        final decoded = Uri.decodeComponent(result);
+        if (decoded == result) break;
+        result = decoded;
+      } catch (_) {
+        break;
+      }
     }
+    return result;
   }
 
   static String postDetail(String id) => '/post/${encodePostId(id)}';

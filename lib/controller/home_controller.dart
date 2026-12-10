@@ -273,8 +273,7 @@ Future<void> handlePostTap(Map<String, dynamic> post) async {
     if (postTitle.isEmpty) return;
 
     // URL은 제목 기준
-    final postPath =
-        AppRoutes.postDetail(Uri.encodeComponent(postTitle));
+    final postPath = AppRoutes.postDetail(postTitle);
 
     print('포스트 경로 : $postPath');
 

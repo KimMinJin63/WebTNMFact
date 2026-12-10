@@ -71,11 +71,16 @@ exports.rss = onRequest({ region: REGION }, async (request, response) => {
 exports.postPage = onRequest({ region: REGION }, async (request, response) => {
     try {
         const encodedTitle = request.path.replace(/^\/post\//, "");
-        let title = "";
-        try {
-            title = decodeURIComponent(encodedTitle);
-        } catch (_) {
-            title = encodedTitle;
+        // 예전에 이중 인코딩된 링크(%25EC...)도 열리도록 더 이상 바뀌지 않을 때까지 디코딩
+        let title = encodedTitle;
+        for (let i = 0; i < 3 && title.includes("%"); i++) {
+            try {
+                const decoded = decodeURIComponent(title);
+                if (decoded === title) break;
+                title = decoded;
+            } catch (_) {
+                break;
+            }
         }
 
         if (!title) {
